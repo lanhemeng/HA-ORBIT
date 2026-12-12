@@ -12,7 +12,7 @@
   "use strict";
 
   const CARD_TYPE = "ha-orbit-card";
-  const VERSION = "1.1.2";
+  const VERSION = "1.1.3";
   const TEXTURE_BASE = "/ha_orbit/textures";
   const COUNTRIES_URL = "/ha_orbit/geo/countries.json";
   const FOV = (26 * Math.PI) / 180;
@@ -20,6 +20,8 @@
   const DEG = 180 / Math.PI;
   const EARTH_RADIUS_KM = 6378.137;
   const BORDER_RADIUS = 1.0035;
+  /** Camera elevation used whenever the view is free (pole slightly tilted). */
+  const FREE_PITCH = 0.28;
 
   const DEFAULTS = {
     title: "ORBIT",
@@ -544,7 +546,8 @@ void main(){
       this._lockTouched = false;
       this._zoom = 1;
       this._yaw = -1.95;
-      this._pitch = 0.3;
+      this._pitch = FREE_PITCH;
+      this._pitchTarget = null;
       this._spin = 0;
       this._yawVel = 0;
       this._pitchVel = 0;
@@ -1085,6 +1088,9 @@ canvas.ov.drag { cursor:grabbing; }
     _setLock(catnr) {
       this._lockTouched = true;
       this._lock = catnr;
+      // Back to free view: level the camera so the Earth spins around an
+      // upright polar axis instead of the tilted one used to follow a satellite.
+      this._pitchTarget = catnr ? null : FREE_PITCH;
       this._renderChips();
       this._updateInfo(true);
     }
@@ -1167,6 +1173,7 @@ canvas.ov.drag { cursor:grabbing; }
         const dy = event.clientY - this._lastY;
         this._lastX = event.clientX;
         this._lastY = event.clientY;
+        this._pitchTarget = null;
         this._yaw += dx * 0.0052;
         this._pitch = clamp(this._pitch + dy * 0.004, -1.42, 1.42);
         this._yawVel = dx * 0.0052;
@@ -1191,7 +1198,8 @@ canvas.ov.drag { cursor:grabbing; }
 
       canvas.addEventListener("dblclick", () => {
         this._yaw = -1.95;
-        this._pitch = 0.3;
+        this._pitch = FREE_PITCH;
+        this._pitchTarget = null;
         this._zoom = 1;
         this._yawVel = 0;
         this._pitchVel = 0;
@@ -1246,8 +1254,18 @@ canvas.ov.drag { cursor:grabbing; }
           const decay = Math.pow(0.93, Math.min(1, dt * 60));
           this._yawVel *= decay;
           this._pitchVel *= decay;
-          if (this._config.auto_rotate) {
-            this._spin = (this._spin + dt * 0.018) % (Math.PI * 2);
+
+          if (this._pitchTarget !== null) {
+            const diff = this._pitchTarget - this._pitch;
+            this._pitch += diff * Math.min(1, dt * 2.4);
+            if (Math.abs(diff) < 0.004) {
+              this._pitch = this._pitchTarget;
+              this._pitchTarget = null;
+            }
+          }
+
+          if (this._config.auto_rotate && this._pitchTarget === null) {
+            this._spin = (this._spin + dt * 0.022) % (Math.PI * 2);
           }
         }
         this._distTarget = this._baseDist * this._zoom;

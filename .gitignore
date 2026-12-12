@@ -1,0 +1,17 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Local scratch data (texture sources, preview harness)
+.tmp_data/
+.venv/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# Reference artwork used to extract the textures (not part of the integration)
+*.html

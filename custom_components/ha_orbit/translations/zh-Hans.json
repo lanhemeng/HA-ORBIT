@@ -1,0 +1,50 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "HA Orbit",
+        "description": "从 CelesTrak 获取 TLE 轨道数据，并在 3D 地球上显示。",
+        "data": {
+          "satellites": "航天器（每行：名称|CATNR）",
+          "trackers": "显示在地球上的位置实体",
+          "update_interval": "位置刷新间隔（秒）",
+          "tle_interval": "TLE 刷新间隔（小时）",
+          "base_url": "TLE 接口地址（可选，默认 CelesTrak）",
+          "api_token": "TLE API 访问令牌（可选）"
+        }
+      }
+    },
+    "error": {
+      "invalid_satellites": "没有解析到有效的 NORAD 编号。"
+    },
+    "abort": {
+      "single_instance_allowed": "HA Orbit 已经配置过了。"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "HA Orbit 选项",
+        "description": "配置追踪的航天器、位置实体以及 TLE API。",
+        "data": {
+          "satellites": "航天器（每行：名称|CATNR）",
+          "trackers": "显示在地球上的位置实体",
+          "update_interval": "位置刷新间隔（秒）",
+          "tle_interval": "TLE 刷新间隔（小时）",
+          "base_url": "TLE 接口地址（可选，默认 CelesTrak）",
+          "api_token": "TLE API 访问令牌（可选）"
+        }
+      }
+    },
+    "error": {
+      "invalid_satellites": "没有解析到有效的 NORAD 编号。"
+    }
+  },
+  "entity": {
+    "sensor": {
+      "altitude": {
+        "name": "高度"
+      }
+    }
+  }
+}

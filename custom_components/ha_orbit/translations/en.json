@@ -1,0 +1,50 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "HA Orbit",
+        "description": "Satellites are tracked from CelesTrak TLE data and rendered on a 3D Earth.",
+        "data": {
+          "satellites": "Satellites (one per line: NAME|CATNR)",
+          "trackers": "Entities to show on the globe",
+          "update_interval": "Position refresh interval (seconds)",
+          "tle_interval": "TLE refresh interval (hours)",
+          "base_url": "TLE endpoint (optional, defaults to CelesTrak)",
+          "api_token": "Token for the TLE API (optional)"
+        }
+      }
+    },
+    "error": {
+      "invalid_satellites": "Could not parse any NORAD catalog number."
+    },
+    "abort": {
+      "single_instance_allowed": "HA Orbit is already configured."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "HA Orbit options",
+        "description": "Configure tracked satellites, device trackers and the TLE API.",
+        "data": {
+          "satellites": "Satellites (one per line: NAME|CATNR)",
+          "trackers": "Entities to show on the globe",
+          "update_interval": "Position refresh interval (seconds)",
+          "tle_interval": "TLE refresh interval (hours)",
+          "base_url": "TLE endpoint (optional, defaults to CelesTrak)",
+          "api_token": "Token for the TLE API (optional)"
+        }
+      }
+    },
+    "error": {
+      "invalid_satellites": "Could not parse any NORAD catalog number."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "altitude": {
+        "name": "Altitude"
+      }
+    }
+  }
+}

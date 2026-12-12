@@ -1,0 +1,20 @@
+{
+  "domain": "ha_orbit",
+  "name": "HA Orbit",
+  "codeowners": [
+    "@limengdi"
+  ],
+  "config_flow": true,
+  "dependencies": [
+    "http",
+    "frontend"
+  ],
+  "documentation": "https://github.com/limengdi/ha-orbit",
+  "integration_type": "service",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/limengdi/ha-orbit/issues",
+  "requirements": [
+    "sgp4>=2.20"
+  ],
+  "version": "1.1.1"
+}

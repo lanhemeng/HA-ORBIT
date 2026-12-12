@@ -18,17 +18,33 @@ Home Assistant 自定义集成：从 [CelesTrak](https://celestrak.org/) 获取�
 
 ## 安装
 
-### 方式一：HACS（自定义仓库）
+### 方式一：HACS（推荐，支持一键更新）
 
-1. HACS → 集成 → 右上角 ⋮ → 自定义仓库。
-2. 添加本仓库地址，类别选择 `Integration`。
-3. 搜索 **HA Orbit** 安装，重启 Home Assistant。
+1. HACS → 集成 → 右上角 ⋮ → **自定义仓库**。
+2. 仓库地址填 `https://github.com/lanhemeng/HA-ORBIT`，类别选择 **Integration**，点击添加。
+3. 在 HACS 中搜索 **HA Orbit** → 下载 → 重启 Home Assistant。
+
+之后新版本会以 GitHub Release 的形式发布（标签 `vX.Y.Z`），HACS 会提示更新；也可以在 HACS 的 HA Orbit 页面点「更新信息」立即检查。
 
 ### 方式二：手动
 
 将 `custom_components/ha_orbit` 整个目录复制到 Home Assistant 配置目录的 `custom_components/` 下，重启。
 
 > 集成会自动通过 `pip` 安装依赖 `sgp4`。首次启动需要能访问 CelesTrak。
+
+### 发布新版本（维护者）
+
+```bash
+# 同步修改三处版本号
+#   custom_components/ha_orbit/manifest.json → version
+#   custom_components/ha_orbit/const.py      → VERSION
+#   custom_components/ha_orbit/www/ha-orbit-card.js → VERSION
+git commit -am "release x.y.z"
+git tag vx.y.z
+git push && git push --tags
+```
+
+推送 `v*` 标签后，`.github/workflows/release.yml` 会自动创建对应的 GitHub Release，HACS 随即可以检测到更新。
 
 ## 配置
 

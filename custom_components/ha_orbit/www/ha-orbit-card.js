@@ -12,7 +12,7 @@
   "use strict";
 
   const CARD_TYPE = "ha-orbit-card";
-  const VERSION = "1.1.6";
+  const VERSION = "1.1.7";
   const TEXTURE_BASE = "/ha_orbit/textures";
   const COUNTRIES_URL = "/ha_orbit/geo/countries.json";
   const FOV = (26 * Math.PI) / 180;
@@ -1515,7 +1515,9 @@ canvas.ov.drag { cursor:grabbing; }
     }
 
     _drawPhotons(ctx, sat, R, d) {
-      const count = 7;
+      // One photon per satellite: it walks the whole orbit in 12 s and shows
+      // which way the spacecraft travels.
+      const count = 1;
       ctx.globalCompositeOperation = "lighter";
       for (let k = 0; k < count; k += 1) {
         const fraction = ((this._clock / 12 + k / count) % 1 + 1) % 1;

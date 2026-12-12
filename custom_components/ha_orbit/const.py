@@ -4,7 +4,7 @@ from __future__ import annotations
 
 DOMAIN = "ha_orbit"
 NAME = "HA Orbit"
-VERSION = "1.1.6"
+VERSION = "1.1.7"
 
 # HTTP surface
 URL_BASE = "/ha_orbit"

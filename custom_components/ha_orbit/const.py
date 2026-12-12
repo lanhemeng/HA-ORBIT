@@ -4,7 +4,7 @@ from __future__ import annotations
 
 DOMAIN = "ha_orbit"
 NAME = "HA Orbit"
-VERSION = "1.1.4"
+VERSION = "1.1.5"
 
 # HTTP surface
 URL_BASE = "/ha_orbit"
@@ -14,6 +14,10 @@ DATA_URL = "/api/ha_orbit/data"
 TLE_URL = "/api/ha_orbit/tle"
 
 CELESTRAK_GP_URL = "https://celestrak.org/NORAD/elements/gp.php"
+
+# Bulk 3LE feed used when the primary endpoint is unreachable (networks that
+# block celestrak.org, e.g. mainland China). Covers ~95 active satellites.
+AMSAT_BULK_URL = "https://www.amsat.org/tle/current/nasabare.txt"
 
 # Config keys
 CONF_SATELLITES = "satellites"

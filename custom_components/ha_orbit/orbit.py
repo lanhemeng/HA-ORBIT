@@ -159,6 +159,35 @@ def parse_tle_text(catnr: int, text: str) -> tuple[str, str, str] | None:
     return None
 
 
+def parse_tle_bulk(text: str) -> dict[int, tuple[str, str, str]]:
+    """Parse a multi-satellite 3LE file into ``{catnr: (name, line1, line2)}``.
+
+    Accepts the AMSAT "nasabare" layout (``NAME`` / line1 / line2) as well as
+    files that prefix names with ``0 ``. Blank lines and unknown headers are
+    skipped, so a partially corrupt file still yields usable records.
+    """
+    lines = (text or "").splitlines()
+    blocks: dict[int, tuple[str, str, str]] = {}
+    pending = ""
+    index = 0
+    while index < len(lines):
+        line = lines[index].strip()
+        if line.startswith("1 ") and index + 1 < len(lines):
+            line2 = lines[index + 1].strip()
+            catnr_text = line[2:7].strip() if len(line) > 7 else ""
+            if line2.startswith("2 ") and catnr_text.isdigit():
+                blocks.setdefault(int(catnr_text), (pending[:64], line, line2))
+                pending = ""
+                index += 2
+                continue
+        if line.startswith("0 "):
+            pending = line[2:].strip()
+        elif line:
+            pending = line
+        index += 1
+    return blocks
+
+
 # --------------------------------------------------------------------------- #
 # Satellite records
 # --------------------------------------------------------------------------- #

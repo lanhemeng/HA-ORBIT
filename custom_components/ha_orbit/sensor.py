@@ -39,7 +39,11 @@ class SatelliteSensor(CoordinatorEntity[OrbitCoordinator], SensorEntity):
         super().__init__(coordinator)
         self._catnr = catnr
         record = coordinator.record_for(catnr)
-        name = record.name if record else f"SAT {catnr}"
+        # The configured alias is stable even when no TLE has arrived yet.
+        configured = next(
+            (name for cat, name in coordinator.sat_configs if cat == catnr), ""
+        )
+        name = configured or (record.name if record else "") or f"SAT {catnr}"
         self._attr_unique_id = f"ha_orbit_{catnr}_altitude"
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, str(catnr))},

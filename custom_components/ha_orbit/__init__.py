@@ -9,6 +9,7 @@ from pathlib import Path
 from homeassistant.components.http import StaticPathConfig
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import ConfigEntryNotReady
 from homeassistant.helpers.typing import ConfigType
 
 from .const import CARD_URL, DOMAIN, URL_BASE, VERSION
@@ -32,7 +33,15 @@ async def async_setup_entry(hass: HomeAssistant, entry: OrbitConfigEntry) -> boo
     domain_data = hass.data.setdefault(DOMAIN, {})
 
     coordinator = OrbitCoordinator(hass, entry)
-    await coordinator.async_config_entry_first_refresh()
+    try:
+        await coordinator.async_config_entry_first_refresh()
+    except ConfigEntryNotReady as err:
+        # A network or TLE outage must not block the integration: the card, the
+        # sensors and the TLE API stay available and the coordinator retries.
+        _LOGGER.warning(
+            "HA Orbit started without orbital data yet (%s); retrying in the background",
+            err,
+        )
 
     domain_data[entry.entry_id] = coordinator
     domain_data["coordinator"] = coordinator

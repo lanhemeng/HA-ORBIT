@@ -188,6 +188,7 @@ JSON 返回示例：
 ## 实现说明
 
 - **TLE**：`sgp4` 纯 Python 传播器，来自 CelesTrak 的 GP 接口；原始响应文本会被保留，供 `/api/ha_orbit/tle` 原样转发。
+- **TLE 兜底与缓存**：主接口不可达时自动改读 AMSAT 的 3LE 汇总文件；拉取成功的 TLE 会写入 `.storage/ha_orbit.tle.<entry_id>`，重启后即使断网也能继续显示轨道（日志会提示缓存已存在多少小时）。
 - **坐标**：SGP4 输出 TEME → 用 GMST 转到地固系 → 转成卡片使用的 y-up 模型坐标。
 - **光照**：太阳惯性方向（低精度解析式）→ 地固系，得到真实太阳直射点；着色器按 `dot(N, sun)` 计算晨昏线与夜面灯光。
 - **轨道**：以 TLE 平均周期为基准，向前向后各采样 220 个点（各一圈）；卡片按时间插值，因此卫星和光子会平滑移动。
@@ -198,7 +199,7 @@ JSON 返回示例：
 
 ## 数据来源与许可
 
-- 卫星 TLE：[CelesTrak](https://celestrak.org/) GP 接口。
+- 卫星 TLE：[CelesTrak](https://celestrak.org/) GP 接口；不可达时回退到 [AMSAT](https://www.amsat.org/tle/current/nasabare.txt) 的 TLE 汇总（覆盖约 95 颗在轨卫星）。
 - 国界与国名：[Natural Earth](https://www.naturalearthdata.com/)（public domain）。
 - 星空贴图：[Solar System Scope](https://www.solarsystemscope.com/textures/)，作者 INOVE，[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。
 - 地球昼夜纹理：NASA Visible Earth（Blue Marble / Black Marble）。
@@ -206,7 +207,8 @@ JSON 返回示例：
 ## 已知限制
 
 - 需要浏览器支持 WebGL；不支持 WebGL 的环境会显示提示。
-- CelesTrak 在部分网络环境不可达，可配置镜像地址。
+- CelesTrak 在部分网络环境不可达：集成会自动回退到 AMSAT 的 TLE 汇总，仍取不到的卫星每 5 分钟重试一次；也可配置镜像地址。
+- 兜底文件只包含 AMSAT 收录的卫星（ISS、天宫等约 95 颗）；冷门卫星需主接口或自建镜像。
 - 卡片资源体积：地球纹理约 1.0 MB，星空贴图约 1.9 MB，国界数据约 160 KB；首次加载稍慢，之后由浏览器缓存。
 - 国界使用 1:110m 数据，微型岛屿与极小国家会缺失（例如图瓦卢、新加坡并入邻国多边形）。
 - 轨道显示为地固系轨迹：过去/未来各一圈会因地球自转呈现轻微西移，这是正确的物理行为。
@@ -214,7 +216,8 @@ JSON 返回示例：
 
 ## 故障排查
 
-- **卡片提示 WAIT / OFFLINE**：检查 HA 日志中 `ha_orbit` 的 TLE 拉取错误；确认能访问 `https://celestrak.org`。
+- **设置失败，将重试: No TLE available…**：1.1.5 起设置不会因为拉不到 TLE 而中断，地球照常显示，只是暂时没有卫星。检查 HA 能否访问 `https://celestrak.org`；若被网络阻断，集成会自动改用 AMSAT 汇总源，也可在选项中填写镜像地址（如自建代理）。
+- **卡片里没有卫星**：看 HA 日志中 `ha_orbit` 的 `Could not update TLE for …` / `No TLE received …`；确认所选卫星在数据源中存在（CelesTrak 用 CATNR，AMSAT 汇总只含约 95 颗常用卫星）。拿到过一次数据后，即使断网也会用缓存继续显示。
 - **3D 地球空白**：确认浏览器支持 WebGL；检查资源是否加载（`/ha_orbit/ha-orbit-card.js`）。
 - **没有自动出现卡片**：按上文手动添加资源。
 - **没有变化**：修改选项后集成会自动重载；卡片每 20 秒拉取一次数据。

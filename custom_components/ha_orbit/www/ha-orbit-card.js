@@ -12,7 +12,7 @@
   "use strict";
 
   const CARD_TYPE = "ha-orbit-card";
-  const VERSION = "1.1.1";
+  const VERSION = "1.1.2";
   const TEXTURE_BASE = "/ha_orbit/textures";
   const COUNTRIES_URL = "/ha_orbit/geo/countries.json";
   const FOV = (26 * Math.PI) / 180;

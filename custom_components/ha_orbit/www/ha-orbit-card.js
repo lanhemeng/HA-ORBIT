@@ -12,7 +12,7 @@
   "use strict";
 
   const CARD_TYPE = "ha-orbit-card";
-  const VERSION = "1.1.3";
+  const VERSION = "1.1.4";
   const TEXTURE_BASE = "/ha_orbit/textures";
   const COUNTRIES_URL = "/ha_orbit/geo/countries.json";
   const FOV = (26 * Math.PI) / 180;
@@ -238,8 +238,8 @@ void main(){
   float disc= b*b - 4.0*c;
 
   if(disc <= 0.0){
-    /* Stars live in the inertial frame of the camera orbit: dragging the
-       globe turns the sky with it, while the Earth's own spin does not. */
+    /* The sky shares the Earth's rotation matrix, so the starfield turns
+       together with the globe both while dragging and while it free-spins. */
     vec3 dir = normalize(uStarInv * rd);
     vec3 sc  = vec3(0.0);
     if(uStars > 0.5){
@@ -1282,7 +1282,7 @@ canvas.ov.drag { cursor:grabbing; }
 
       this._renderer.render({
         rot: R,
-        starRot: Rcam,
+        starRot: R,
         sun,
         dist: this._dist,
         time: this._clock,

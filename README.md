@@ -1,6 +1,10 @@
+<p align="center"><img src="custom_components/ha_orbit/brand/icon.png" width="88" alt="HA Orbit"></p>
+
 # HA Orbit
 
 Home Assistant 自定义集成：从 [CelesTrak](https://celestrak.org/) 获取卫星 TLE，用 SGP4 实时推算轨道，并渲染到一个 **按真实太阳位置照亮** 的 3D 地球上。
+
+品牌图片位于 `custom_components/ha_orbit/brand/`：HA 2026.3+ 会自动读取 `icon.png` / `dark_logo.png` 等文件并在集成列表与设备页面显示，无需额外配置（早于此版本的 HA 仍显示占位图标）。
 
 ## 功能
 

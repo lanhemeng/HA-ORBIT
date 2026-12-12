@@ -300,11 +300,17 @@ def build_snapshot(
     trackers: list[dict[str, Any]],
     colors: dict[int, str],
     samples: int = ORBIT_SAMPLES,
+    labels: dict[int, str] | None = None,
 ) -> dict[str, Any]:
-    """Return the payload consumed by the card and the TLE API."""
+    """Return the payload consumed by the card and the TLE API.
+
+    ``labels`` carries the names the user configured, which the card shows
+    instead of the catalogue name from the TLE.
+    """
     timestamp = now.timestamp()
     jd_total = julian_date(timestamp)
     jd, fr = split_jd(jd_total)
+    labels = labels or {}
 
     sats: list[dict[str, Any]] = []
     for record in records:
@@ -354,6 +360,7 @@ def build_snapshot(
             {
                 "catnr": record.catnr,
                 "name": record.name,
+                "label": labels.get(record.catnr) or record.name,
                 "color": colors.get(record.catnr, "#5ad1ff"),
                 "period": round(period, 1),
                 "epoch": record.epoch.isoformat(),

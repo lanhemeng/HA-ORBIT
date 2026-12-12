@@ -12,7 +12,7 @@
   "use strict";
 
   const CARD_TYPE = "ha-orbit-card";
-  const VERSION = "1.1.5";
+  const VERSION = "1.1.6";
   const TEXTURE_BASE = "/ha_orbit/textures";
   const COUNTRIES_URL = "/ha_orbit/geo/countries.json";
   const FOV = (26 * Math.PI) / 180;
@@ -44,20 +44,19 @@
   }
 
   /**
-   * R = Ry(yaw) * Rx(pitch), returned flat row-major.
+   * R = Rx(pitch) * Ry(yaw), returned flat row-major.
+   *
+   * The yaw is applied first (spin about the Earth's axis) and the pitch last,
+   * in the camera frame. Drag deltas therefore map onto the current view:
+   * horizontal drags turn the globe about the screen's vertical axis and
+   * vertical drags tilt it about the screen's horizontal axis, so the equator
+   * stays horizontal and the globe never rolls.
+   *
    * The same array can be uploaded to WebGL with transpose=false: GL then
    * reads it as R^T, which is what the earth shader wants (world -> model).
    */
   function rotMatrix(yaw, pitch) {
-    const cy = Math.cos(yaw);
-    const sy = Math.sin(yaw);
-    const cp = Math.cos(pitch);
-    const sp = Math.sin(pitch);
-    return new Float32Array([
-      cy, sy * sp, sy * cp,
-      0, cp, -sp,
-      -sy, cy * sp, cy * cp,
-    ]);
+    return matMul(rotXMatrix(pitch), rotYMatrix(yaw));
   }
 
   function mulR(R, v) {
@@ -73,6 +72,13 @@
     const c = Math.cos(angle);
     const s = Math.sin(angle);
     return new Float32Array([c, 0, s, 0, 1, 0, -s, 0, c]);
+  }
+
+  /** Rotation about the model X axis (the screen's horizontal axis). */
+  function rotXMatrix(angle) {
+    const c = Math.cos(angle);
+    const s = Math.sin(angle);
+    return new Float32Array([1, 0, 0, 0, c, -s, 0, s, c]);
   }
 
   /** Row-major 3x3 multiply. */
@@ -884,9 +890,11 @@ canvas.ov.drag { cursor:grabbing; }
 
       this._allSats = (data.sats || []).map((sat) => {
         const period = Math.max(600, Number(sat.period) || 5400);
+        const name = sat.name || `SAT ${sat.catnr}`;
         return {
           catnr: sat.catnr,
-          name: sat.name || `SAT ${sat.catnr}`,
+          name,
+          label: sat.label || name,
           color: sat.color || "#59d2ff",
           rgb: hexRgb(sat.color),
           period,
@@ -922,7 +930,10 @@ canvas.ov.drag { cursor:grabbing; }
       if (Array.isArray(wanted) && wanted.length) {
         const keys = wanted.map((item) => String(item).toLowerCase());
         sats = sats.filter((sat) =>
-          keys.includes(String(sat.catnr)) || keys.some((key) => sat.name.toLowerCase().includes(key))
+          keys.includes(String(sat.catnr)) ||
+          keys.some((key) =>
+            sat.name.toLowerCase().includes(key) || sat.label.toLowerCase().includes(key)
+          )
         );
       }
       this._sats = sats;
@@ -1081,7 +1092,10 @@ canvas.ov.drag { cursor:grabbing; }
         return list.some((sat) => sat.catnr === catnr) ? catnr : null;
       }
       const needle = text.toLowerCase();
-      const hit = list.find((sat) => sat.name.toLowerCase().includes(needle));
+      const hit = list.find(
+        (sat) => sat.label.toLowerCase().includes(needle) ||
+          sat.name.toLowerCase().includes(needle)
+      );
       return hit ? hit.catnr : null;
     }
 
@@ -1107,7 +1121,7 @@ canvas.ov.drag { cursor:grabbing; }
       for (const sat of this._sats) {
         parts.push(
           `<button class="chip ${lock === sat.catnr ? "on" : ""}" data-lock="${sat.catnr}" style="--c:${sat.color}">` +
-            `<span class="sd"></span>${escapeHtml(sat.name)}</button>`
+            `<span class="sd"></span>${escapeHtml(sat.label)}</button>`
         );
       }
       const html = parts.join("");
@@ -1231,16 +1245,13 @@ canvas.ov.drag { cursor:grabbing; }
         const point = posAt(locked, clamp(this._simT, 0, locked.period));
         const radius = point ? Math.hypot(point[0], point[1], point[2]) || 1 : 1.05;
         if (point) {
-          // Undo the free-view spin so the camera aims at the satellite.
-          const cs = Math.cos(this._spin);
-          const ss = Math.sin(this._spin);
-          const mx = (cs * point[0] + ss * point[2]) / radius;
-          const my = point[1] / radius;
-          const mz = (-ss * point[0] + cs * point[2]) / radius;
-          const side = mz >= 0 ? 1 : -1;
-          const horizontal = Math.sqrt(Math.max(1e-9, 1 - mx * mx));
-          const targetYaw = Math.atan2(-mx, side * horizontal);
-          const targetPitch = clamp(Math.atan2(side * my, side * mz), -1.38, 1.38);
+          // Aim the camera at the satellite: R = Rx(pitch) * Ry(yaw + spin)
+          // must map the model point onto the +Z axis (towards the viewer).
+          const mx = point[0] / radius;
+          const my = clamp(point[1] / radius, -1, 1);
+          const mz = point[2] / radius;
+          const targetPitch = clamp(Math.asin(my), -1.38, 1.38);
+          const targetYaw = Math.atan2(-mx, mz) - this._spin;
           this._yaw = approachAngle(this._yaw, targetYaw, dt * 4.5);
           this._pitch += (targetPitch - this._pitch) * Math.min(1, dt * 4.5);
         }
@@ -1275,9 +1286,9 @@ canvas.ov.drag { cursor:grabbing; }
 
     _draw(dt) {
       const Rcam = rotMatrix(this._yaw, this._pitch);
-      const R = this._spin
-        ? matMul(Rcam, rotYMatrix(this._spin))
-        : Rcam;
+      // The free spin is one more turn about the Earth's own axis, so it simply
+      // adds to the yaw; the starfield and the sun keep using the same camera.
+      const R = rotMatrix(this._yaw + this._spin, this._pitch);
       const sun = mulR(Rcam, this._sunModel);
 
       this._renderer.render({
@@ -1583,7 +1594,7 @@ canvas.ov.drag { cursor:grabbing; }
         }
       }
 
-      this._label(ctx, sat.name, sx + 13, sy - 12, sat.color);
+      this._label(ctx, sat.label, sx + 13, sy - 12, sat.color);
     }
 
     _drawTracker(ctx, tracker, R, d) {
@@ -1676,7 +1687,7 @@ canvas.ov.drag { cursor:grabbing; }
       if (locked) {
         const point = posAt(locked, clamp(this._simT, 0, locked.period));
         if (!point) {
-          this._infoEl.innerHTML = `<b>${escapeHtml(locked.name)}</b>`;
+          this._infoEl.innerHTML = `<b>${escapeHtml(locked.label)}</b>`;
           return;
         }
         const radius = Math.hypot(point[0], point[1], point[2]);
@@ -1687,7 +1698,7 @@ canvas.ov.drag { cursor:grabbing; }
         const country = locked.now && locked.now.country;
         const countryText = country ? `${country.name_zh || country.name}上空` : "";
         this._infoEl.innerHTML =
-          `<b>${escapeHtml(locked.name)}</b> · ALT ${alt.toFixed(0)} km · ${coordLabel(lat, lon)}` +
+          `<b>${escapeHtml(locked.label)}</b> · ALT ${alt.toFixed(0)} km · ${coordLabel(lat, lon)}` +
           (speed ? ` · ${speed}` : "") +
           (countryText ? ` · ${escapeHtml(countryText)}` : "");
       } else {

@@ -75,6 +75,7 @@ class OrbitCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             catnr: SAT_COLORS[index % len(SAT_COLORS)]
             for index, (catnr, _name) in enumerate(self._sat_configs)
         }
+        self._labels = {catnr: name for catnr, name in self._sat_configs if name}
 
         interval = max(
             MIN_UPDATE_INTERVAL,
@@ -126,6 +127,7 @@ class OrbitCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             now,
             self._collect_trackers(),
             self._colors,
+            labels=self._labels,
         )
         if not snapshot["sats"]:
             # Still a valid snapshot: the globe renders, satellites appear as
